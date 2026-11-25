@@ -5,7 +5,7 @@ import PackageDescription
 let package = Package(
     name: "flutter_miracl_sdk",
     platforms: [
-        .iOS("13.0")
+        .iOS("15.0")
     ],
     products: [
         .library(name: "flutter-miracl-sdk", targets: ["flutter_miracl_sdk"])

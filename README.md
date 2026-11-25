@@ -16,7 +16,7 @@ framework to generate type-safe method-channel communication.
 
 ## System Requirements
 
-- iOS 13+
+- iOS 15+
 - Android API 21+
 
 ## Installation
