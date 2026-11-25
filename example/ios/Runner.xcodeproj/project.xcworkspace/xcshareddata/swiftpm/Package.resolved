@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/miracl/trust-sdk-ios",
       "state" : {
-        "revision" : "ea71487cce62b580509d402d4bf4de1d9f4ddac9",
-        "version" : "1.19.1"
+        "revision" : "23bcba8fe1d7fc9f40c3633baa45275106cb82cc",
+        "version" : "1.22.0"
       }
     }
   ],
