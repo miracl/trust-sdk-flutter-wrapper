@@ -42,7 +42,7 @@ abstract class Logger extends MLogger {
   /// - [category]: The component from which the log originates
   /// (e.g., 'Crypto', 'Network').
   /// - [message]: The detailed description of the event being logged.
-  @override void debug(String category, String message);
+  @override Future<void> debug(String category, String message);
   
   /// Writes an `info` level log.
   /// 
@@ -50,7 +50,7 @@ abstract class Logger extends MLogger {
   /// - [category]: The component from which the log originates
   /// (e.g., 'Crypto', 'Network').
   /// - [message]: The detailed description of the event being logged.
-  @override void info(String category, String message);
+  @override Future<void> info(String category, String message);
   
   /// Writes a `warning` level log.
   /// 
@@ -58,7 +58,7 @@ abstract class Logger extends MLogger {
   /// - [category]: The component from which the log originates
   /// (e.g., 'Crypto', 'Network').
   /// - [message]: The detailed description of the event being logged.
-  @override void warning(String category, String message);
+  @override Future<void> warning(String category, String message);
 
   /// Writes an `error` level log.
   /// 
@@ -66,7 +66,7 @@ abstract class Logger extends MLogger {
   /// - [category]: The component from which the log originates
   /// (e.g., 'Crypto', 'Network').
   /// - [message]: The detailed description of the event being logged.
-  @override void error(String category, String message);
+  @override Future<void> error(String category, String message);
 }
 
 
@@ -76,30 +76,38 @@ class DefaultLogger implements Logger {
   DefaultLogger(this.loggingLevel);
 
   @override
-  void debug(String category, String message) {
+  Future<void> debug(String category, String message) {
     if (loggingLevel.index >= LoggingLevel.debug.index) {
       log("[debug] [$category] $message");
     }
+
+    return Future.value();
   }
 
   @override
-  void info(String category, String message) {
+  Future<void> info(String category, String message) {
     if (loggingLevel.index >= LoggingLevel.info.index) { 
       log("[info] [$category] $message");
     }
+
+    return Future.value();
   }
   
   @override
-  void warning(String category, String message) {
+  Future<void> warning(String category, String message) {
     if (loggingLevel.index >= LoggingLevel.warning.index) { 
       log("[warning] [$category] $message");
     }
+
+    return Future.value();
   }
 
   @override
-  void error(String category, String message) {
+  Future<void> error(String category, String message) {
     if (loggingLevel.index >= LoggingLevel.error.index) { 
       log("[error] [$category] $message"); 
     }
+
+    return Future.value();
   }
 }
