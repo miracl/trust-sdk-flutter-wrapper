@@ -1004,31 +1004,31 @@ class PigeonPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol MiraclSdk {
-  func initSdk(configuration: MConfiguration, completion: @escaping (Result<Void, Error>) -> Void)
-  func updateProjectSettings(projectId: String, projectUrl: String, completion: @escaping (Result<Void, Error>) -> Void)
-  func setProjectId(projectId: String, completion: @escaping (Result<Void, Error>) -> Void)
-  func sendVerificationEmail(userId: String, crossDeviceSession: MCrossDeviceSession?, completion: @escaping (Result<MEmailVerificationResponse, Error>) -> Void)
-  func getActivationTokenByURI(uri: String, completion: @escaping (Result<MActivationTokenResponse, Error>) -> Void)
-  func getActivationTokenByUserIdAndCode(userId: String, code: String, completion: @escaping (Result<MActivationTokenResponse, Error>) -> Void)
-  func getUsers(completion: @escaping (Result<[MUser], Error>) -> Void)
-  func register(userId: String, activationToken: String, pin: String, pushToken: String?, completion: @escaping (Result<MUser, Error>) -> Void)
-  func authenticate(user: MUser, pin: String, completion: @escaping (Result<String, Error>) -> Void)
-  func delete(user: MUser, completion: @escaping (Result<Void, Error>) -> Void)
-  func getUser(userId: String, completion: @escaping (Result<MUser?, Error>) -> Void)
-  func generateQuickCode(user: MUser, pin: String, completion: @escaping (Result<MQuickCode, Error>) -> Void)
-  func sign(user: MUser, message: FlutterStandardTypedData, pin: String, completion: @escaping (Result<MSigningResult, Error>) -> Void)
-  func authenticateWithQrCode(user: MUser, qrCode: String, pin: String, completion: @escaping (Result<Bool, Error>) -> Void)
-  func authenticateWithLink(user: MUser, link: String, pin: String, completion: @escaping (Result<Bool, Error>) -> Void)
-  func authenticateWithNotificationPayload(payload: [String: String], pin: String, completion: @escaping (Result<Bool, Error>) -> Void)
-  func getAuthenticationSessionDetailsFromQRCode(qrCode: String, completion: @escaping (Result<MAuthenticationSessionDetails, Error>) -> Void)
-  func getAuthenticationSessionDetailsFromLink(link: String, completion: @escaping (Result<MAuthenticationSessionDetails, Error>) -> Void)
-  func getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: [String: String], completion: @escaping (Result<MAuthenticationSessionDetails, Error>) -> Void)
-  func getCrossDeviceSessionFromQRCode(qrCode: String, completion: @escaping (Result<MCrossDeviceSession, Error>) -> Void)
-  func getCrossDeviceSessionFromLink(link: String, completion: @escaping (Result<MCrossDeviceSession, Error>) -> Void)
-  func getCrossDeviceSessionFromPushNotificationPayload(payload: [String: String], completion: @escaping (Result<MCrossDeviceSession, Error>) -> Void)
-  func authenticateCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String, completion: @escaping (Result<Void, Error>) -> Void)
-  func signCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String, completion: @escaping (Result<Void, Error>) -> Void)
-  func abortCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, completion: @escaping (Result<Void, Error>) -> Void)
+  func initSdk(configuration: MConfiguration) async throws
+  func updateProjectSettings(projectId: String, projectUrl: String) async throws
+  func setProjectId(projectId: String) async throws
+  func sendVerificationEmail(userId: String, crossDeviceSession: MCrossDeviceSession?) async throws -> MEmailVerificationResponse
+  func getActivationTokenByURI(uri: String) async throws -> MActivationTokenResponse
+  func getActivationTokenByUserIdAndCode(userId: String, code: String) async throws -> MActivationTokenResponse
+  func getUsers() async throws -> [MUser]
+  func register(userId: String, activationToken: String, pin: String, pushToken: String?) async throws -> MUser
+  func authenticate(user: MUser, pin: String) async throws -> String
+  func delete(user: MUser) async throws
+  func getUser(userId: String) async throws -> MUser?
+  func generateQuickCode(user: MUser, pin: String) async throws -> MQuickCode
+  func sign(user: MUser, message: FlutterStandardTypedData, pin: String) async throws -> MSigningResult
+  func authenticateWithQrCode(user: MUser, qrCode: String, pin: String) async throws -> Bool
+  func authenticateWithLink(user: MUser, link: String, pin: String) async throws -> Bool
+  func authenticateWithNotificationPayload(payload: [String: String], pin: String) async throws -> Bool
+  func getAuthenticationSessionDetailsFromQRCode(qrCode: String) async throws -> MAuthenticationSessionDetails
+  func getAuthenticationSessionDetailsFromLink(link: String) async throws -> MAuthenticationSessionDetails
+  func getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: [String: String]) async throws -> MAuthenticationSessionDetails
+  func getCrossDeviceSessionFromQRCode(qrCode: String) async throws -> MCrossDeviceSession
+  func getCrossDeviceSessionFromLink(link: String) async throws -> MCrossDeviceSession
+  func getCrossDeviceSessionFromPushNotificationPayload(payload: [String: String]) async throws -> MCrossDeviceSession
+  func authenticateCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String) async throws
+  func signCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String) async throws
+  func abortCrossDeviceSession(crossDeviceSession: MCrossDeviceSession) async throws
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -1042,11 +1042,11 @@ class MiraclSdkSetup {
       initSdkChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let configurationArg = args[0] as! MConfiguration
-        api.initSdk(configuration: configurationArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.initSdk(configuration: configurationArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1060,11 +1060,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let projectIdArg = args[0] as! String
         let projectUrlArg = args[1] as! String
-        api.updateProjectSettings(projectId: projectIdArg, projectUrl: projectUrlArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.updateProjectSettings(projectId: projectIdArg, projectUrl: projectUrlArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1077,11 +1077,11 @@ class MiraclSdkSetup {
       setProjectIdChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let projectIdArg = args[0] as! String
-        api.setProjectId(projectId: projectIdArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.setProjectId(projectId: projectIdArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1095,11 +1095,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let userIdArg = args[0] as! String
         let crossDeviceSessionArg: MCrossDeviceSession? = nilOrValue(args[1])
-        api.sendVerificationEmail(userId: userIdArg, crossDeviceSession: crossDeviceSessionArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.sendVerificationEmail(userId: userIdArg, crossDeviceSession: crossDeviceSessionArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1112,11 +1112,11 @@ class MiraclSdkSetup {
       getActivationTokenByURIChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let uriArg = args[0] as! String
-        api.getActivationTokenByURI(uri: uriArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getActivationTokenByURI(uri: uriArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1130,11 +1130,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let userIdArg = args[0] as! String
         let codeArg = args[1] as! String
-        api.getActivationTokenByUserIdAndCode(userId: userIdArg, code: codeArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getActivationTokenByUserIdAndCode(userId: userIdArg, code: codeArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1145,11 +1145,11 @@ class MiraclSdkSetup {
     let getUsersChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.flutter_miracl_sdk.MiraclSdk.getUsers\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       getUsersChannel.setMessageHandler { _, reply in
-        api.getUsers { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getUsers()
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1165,11 +1165,11 @@ class MiraclSdkSetup {
         let activationTokenArg = args[1] as! String
         let pinArg = args[2] as! String
         let pushTokenArg: String? = nilOrValue(args[3])
-        api.register(userId: userIdArg, activationToken: activationTokenArg, pin: pinArg, pushToken: pushTokenArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.register(userId: userIdArg, activationToken: activationTokenArg, pin: pinArg, pushToken: pushTokenArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1183,11 +1183,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let userArg = args[0] as! MUser
         let pinArg = args[1] as! String
-        api.authenticate(user: userArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.authenticate(user: userArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1200,11 +1200,11 @@ class MiraclSdkSetup {
       deleteChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let userArg = args[0] as! MUser
-        api.delete(user: userArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.delete(user: userArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1217,11 +1217,11 @@ class MiraclSdkSetup {
       getUserChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let userIdArg = args[0] as! String
-        api.getUser(userId: userIdArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getUser(userId: userIdArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1235,11 +1235,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let userArg = args[0] as! MUser
         let pinArg = args[1] as! String
-        api.generateQuickCode(user: userArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.generateQuickCode(user: userArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1254,11 +1254,11 @@ class MiraclSdkSetup {
         let userArg = args[0] as! MUser
         let messageArg = args[1] as! FlutterStandardTypedData
         let pinArg = args[2] as! String
-        api.sign(user: userArg, message: messageArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.sign(user: userArg, message: messageArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1273,11 +1273,11 @@ class MiraclSdkSetup {
         let userArg = args[0] as! MUser
         let qrCodeArg = args[1] as! String
         let pinArg = args[2] as! String
-        api.authenticateWithQrCode(user: userArg, qrCode: qrCodeArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.authenticateWithQrCode(user: userArg, qrCode: qrCodeArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1292,11 +1292,11 @@ class MiraclSdkSetup {
         let userArg = args[0] as! MUser
         let linkArg = args[1] as! String
         let pinArg = args[2] as! String
-        api.authenticateWithLink(user: userArg, link: linkArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.authenticateWithLink(user: userArg, link: linkArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1310,11 +1310,11 @@ class MiraclSdkSetup {
         let args = message as! [Any?]
         let payloadArg = args[0] as! [String: String]
         let pinArg = args[1] as! String
-        api.authenticateWithNotificationPayload(payload: payloadArg, pin: pinArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.authenticateWithNotificationPayload(payload: payloadArg, pin: pinArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1327,11 +1327,11 @@ class MiraclSdkSetup {
       getAuthenticationSessionDetailsFromQRCodeChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let qrCodeArg = args[0] as! String
-        api.getAuthenticationSessionDetailsFromQRCode(qrCode: qrCodeArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getAuthenticationSessionDetailsFromQRCode(qrCode: qrCodeArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1344,11 +1344,11 @@ class MiraclSdkSetup {
       getAuthenticationSessionDetailsFromLinkChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let linkArg = args[0] as! String
-        api.getAuthenticationSessionDetailsFromLink(link: linkArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getAuthenticationSessionDetailsFromLink(link: linkArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1361,11 +1361,11 @@ class MiraclSdkSetup {
       getAuthenticationSessionDetailsFromPushNofitifactionPayloadChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let payloadArg = args[0] as! [String: String]
-        api.getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: payloadArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: payloadArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1378,11 +1378,11 @@ class MiraclSdkSetup {
       getCrossDeviceSessionFromQRCodeChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let qrCodeArg = args[0] as! String
-        api.getCrossDeviceSessionFromQRCode(qrCode: qrCodeArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getCrossDeviceSessionFromQRCode(qrCode: qrCodeArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1395,11 +1395,11 @@ class MiraclSdkSetup {
       getCrossDeviceSessionFromLinkChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let linkArg = args[0] as! String
-        api.getCrossDeviceSessionFromLink(link: linkArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getCrossDeviceSessionFromLink(link: linkArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1412,11 +1412,11 @@ class MiraclSdkSetup {
       getCrossDeviceSessionFromPushNotificationPayloadChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let payloadArg = args[0] as! [String: String]
-        api.getCrossDeviceSessionFromPushNotificationPayload(payload: payloadArg) { result in
-          switch result {
-          case .success(let res):
-            reply(wrapResult(res))
-          case .failure(let error):
+        Task { @MainActor in
+          do {
+            let result = try await api.getCrossDeviceSessionFromPushNotificationPayload(payload: payloadArg)
+            reply(wrapResult(result))
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1431,11 +1431,11 @@ class MiraclSdkSetup {
         let crossDeviceSessionArg = args[0] as! MCrossDeviceSession
         let userArg = args[1] as! MUser
         let pinArg = args[2] as! String
-        api.authenticateCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg, user: userArg, pin: pinArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.authenticateCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg, user: userArg, pin: pinArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1450,11 +1450,11 @@ class MiraclSdkSetup {
         let crossDeviceSessionArg = args[0] as! MCrossDeviceSession
         let userArg = args[1] as! MUser
         let pinArg = args[2] as! String
-        api.signCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg, user: userArg, pin: pinArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.signCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg, user: userArg, pin: pinArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }
@@ -1467,11 +1467,11 @@ class MiraclSdkSetup {
       abortCrossDeviceSessionChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
         let crossDeviceSessionArg = args[0] as! MCrossDeviceSession
-        api.abortCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg) { result in
-          switch result {
-          case .success:
+        Task { @MainActor in
+          do {
+            try await api.abortCrossDeviceSession(crossDeviceSession: crossDeviceSessionArg)
             reply(wrapResult(nil))
-          case .failure(let error):
+          } catch {
             reply(wrapError(error))
           }
         }

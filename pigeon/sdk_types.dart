@@ -230,31 +230,31 @@ enum MSigningExceptionCode {
 
 @HostApi()
 abstract class MiraclSdk {
-  @asyncCallback
+  @async
   void initSdk(MConfiguration configuration);
 
-  @asyncCallback
+  @async
   void updateProjectSettings(String projectId, String projectUrl);
 
-  @asyncCallback
+  @async
   void setProjectId(String projectId);
 
-  @asyncCallback
+  @async
   MEmailVerificationResponse sendVerificationEmail(
     String userId,
     MCrossDeviceSession? crossDeviceSession
   );
 
-  @asyncCallback
+  @async
   MActivationTokenResponse getActivationTokenByURI(String uri);
 
-  @asyncCallback
+  @async
   MActivationTokenResponse getActivationTokenByUserIdAndCode(String userId, String code);
 
-  @asyncCallback
+  @async
   List<MUser> getUsers();
 
-  @asyncCallback
+  @async
   MUser register(
     String userId,
     String activationToken,
@@ -262,77 +262,77 @@ abstract class MiraclSdk {
     String? pushToken,
   );
 
-  @asyncCallback
+  @async
   String authenticate(
     MUser user,
     String pin,
   );
 
-  @asyncCallback
+  @async
   void delete(MUser user);
 
-  @asyncCallback
+  @async
   MUser? getUser(String userId);
 
-  @asyncCallback
+  @async
   MQuickCode generateQuickCode(MUser user, String pin);
 
-  @asyncCallback
+  @async
   MSigningResult sign(MUser user, Uint8List message, String pin);
 
-  @asyncCallback
+  @async
   bool authenticateWithQrCode(MUser user, String qrCode, String pin);
 
-  @asyncCallback
+  @async
   bool authenticateWithLink(MUser user, String link, String pin);
 
-  @asyncCallback
+  @async
   bool authenticateWithNotificationPayload(
     Map<String, String> payload,
     String pin,
   );
 
-  @asyncCallback
+  @async
   MAuthenticationSessionDetails getAuthenticationSessionDetailsFromQRCode(
     String qrCode
   );
 
-  @asyncCallback
+  @async
   MAuthenticationSessionDetails getAuthenticationSessionDetailsFromLink(
     String link
   );
 
-  @asyncCallback
+  @async
   MAuthenticationSessionDetails getAuthenticationSessionDetailsFromPushNofitifactionPayload(
     Map<String, String> payload
   );
 
-  @asyncCallback
+  @async
   MCrossDeviceSession getCrossDeviceSessionFromQRCode(String qrCode);
 
-  @asyncCallback
+  @async
   MCrossDeviceSession getCrossDeviceSessionFromLink(String link);
 
-  @asyncCallback
+  @async
   MCrossDeviceSession getCrossDeviceSessionFromPushNotificationPayload(
     Map<String, String> payload
   );
 
-  @asyncCallback
+  @async
   void authenticateCrossDeviceSession(
     MCrossDeviceSession crossDeviceSession,
     MUser user,
     String pin
   );
 
-  @asyncCallback
+  @async
   void signCrossDeviceSession(
     MCrossDeviceSession crossDeviceSession,
     MUser user,
     String pin
   );
 
-  @asyncCallback
+  @async
   void abortCrossDeviceSession(MCrossDeviceSession crossDeviceSession);
 }
 

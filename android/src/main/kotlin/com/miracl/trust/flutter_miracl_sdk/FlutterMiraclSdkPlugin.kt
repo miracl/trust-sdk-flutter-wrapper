@@ -32,196 +32,92 @@ class FlutterMiraclSdkPlugin : FlutterPlugin, MiraclSdk {
         
     }
 
-    override fun initSdk(
-        configuration: MConfiguration, 
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.initSdk(configuration, mLogger, context, callback)
+    override suspend fun initSdk(configuration: MConfiguration) {
+        sdkHandler.initSdk(configuration, mLogger, context)
     }
-
-    override fun setProjectId(
-        projectId: String,
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.setProjectId(projectId, callback)
+    override suspend fun updateProjectSettings(projectId: String, projectUrl: String) {
+         sdkHandler.updateProjectSettings(projectId, projectUrl)
     }
-    
-    override fun updateProjectSettings(
-        projectId: String, 
-        projectUrl: String,
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.updateProjectSettings(projectId, projectUrl, callback)
+    override suspend fun setProjectId(projectId: String) {
+        sdkHandler.setProjectId(projectId)
     }
-
-    override fun sendVerificationEmail(
-        userId: String,
-        crossDeviceSession: MCrossDeviceSession?,
-        callback: (kotlin.Result<MEmailVerificationResponse>) -> Unit
-    ) {
-        if (crossDeviceSession != null) {
-            sdkHandler.sendVerificationMail(userId, crossDeviceSession, callback)
-        } else {
-            sdkHandler.sendVerificationMail(userId, callback)
-        }
-    }
-
-    override fun getActivationTokenByURI(
-        uri: String, 
-        callback: (kotlin.Result<MActivationTokenResponse>) -> Unit
-    ) {
-        sdkHandler.getActivationToken(uri, callback)
-    }
-
-    override fun getActivationTokenByUserIdAndCode(
+    override suspend fun sendVerificationEmail(
         userId: String, 
-        code: String, 
-        callback: (kotlin.Result<MActivationTokenResponse>) -> Unit
-    ) {
-        sdkHandler.getActivationToken(userId, code, callback)
+        crossDeviceSession: MCrossDeviceSession?
+    ): MEmailVerificationResponse {
+        val response: MEmailVerificationResponse
+        if (crossDeviceSession != null) {
+            response = sdkHandler.sendVerificationMail(userId, crossDeviceSession)
+        } else {
+            response = sdkHandler.sendVerificationMail(userId)
+        }
+
+        return response
+    }
+    override suspend fun getActivationTokenByURI(uri: String): MActivationTokenResponse {
+        return sdkHandler.getActivationToken(uri)
+    }
+    override suspend fun getActivationTokenByUserIdAndCode(userId: String, code: String): MActivationTokenResponse {
+         return sdkHandler.getActivationToken(userId, code)
+    }
+    override suspend fun getUsers(): List<MUser> {
+          return sdkHandler.getUsers()
+    }
+    override suspend fun register(userId: String, activationToken: String, pin: String, pushToken: String?): MUser {
+         return sdkHandler.register(userId, activationToken, pin, pushToken)
+    }
+    override suspend fun authenticate(user: MUser, pin: String): String {
+         return sdkHandler.authenticate(user, pin)
+    }
+    override suspend fun delete(user: MUser) {
+         return sdkHandler.delete(user.userId)
+    }
+    override suspend fun getUser(userId: String): MUser? {
+          return sdkHandler.getUser(userId)
+    }
+    override suspend fun generateQuickCode(user: MUser, pin: String): MQuickCode {
+         return sdkHandler.generateQuickCode(user.userId, pin)
+    }
+    override suspend fun sign(user: MUser, message: ByteArray, pin: String): MSigningResult {
+         return sdkHandler.sign(user.userId, message, pin)
+    }
+    override suspend fun authenticateWithQrCode(user: MUser, qrCode: String, pin: String): Boolean {
+         return sdkHandler.authenticateWithQRCode(user.userId, qrCode, pin)
+    }
+    override suspend fun authenticateWithLink(user: MUser, link: String, pin: String): Boolean {
+          return sdkHandler.authenticateWithAppLink(user.userId, link, pin)
+    }
+    override suspend fun authenticateWithNotificationPayload(payload: Map<String, String>, pin: String): Boolean {
+         return sdkHandler.authenticateWithPayload(payload, pin)
+    }
+    override suspend fun getAuthenticationSessionDetailsFromQRCode(qrCode: String): MAuthenticationSessionDetails {
+        return sdkHandler.getAuthenticationSessionDetailsFromQRCode(qrCode)
+    }
+    override suspend fun getAuthenticationSessionDetailsFromLink(link: String): MAuthenticationSessionDetails {
+         return sdkHandler.getAuthenticationSessionDetailsFromLink(link)
+    }
+    override suspend fun getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: Map<String, String>): MAuthenticationSessionDetails {
+         return sdkHandler.getAuthenticationSessionDetailsFromPayload(payload)
+    }
+    override suspend fun getCrossDeviceSessionFromQRCode(qrCode: String): MCrossDeviceSession {
+         return sdkHandler.getCrossDeviceSessionFromQRCode(qrCode)
+    }
+    override suspend fun getCrossDeviceSessionFromLink(link: String): MCrossDeviceSession {
+         return sdkHandler.getCrossDeviceSessionFromLink(link)
+    }
+    override suspend fun getCrossDeviceSessionFromPushNotificationPayload(
+        payload: Map<String, String>
+    ): MCrossDeviceSession {
+         return sdkHandler.getCrossDeviceSessionFromPushNotificationPayload(payload)
+    }
+    override suspend fun authenticateCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String) {
+         sdkHandler.authenticateCrossDeviceSession(crossDeviceSession, user, pin)
+    }
+    override suspend fun signCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String) {
+         sdkHandler.signCrossDeviceSession(crossDeviceSession, user, pin)
+    }
+    override suspend fun abortCrossDeviceSession(crossDeviceSession: MCrossDeviceSession) {
+        sdkHandler.abortCrossDeviceSession(crossDeviceSession)
     }
 
-    override fun getUsers(
-        callback: (kotlin.Result<List<MUser>>) -> Unit
-    ) {
-        sdkHandler.getUsers(callback)
-    }
-
-    override fun register(
-        userId: String,
-        activationToken: String, 
-        pin: String, 
-        pushToken: String?, 
-        callback: (kotlin.Result<MUser>) -> Unit
-    ) {
-        sdkHandler.register(userId, activationToken, pin, pushToken, callback)
-    }
-
-    override fun authenticate(
-        user: MUser,
-        pin: String, 
-        callback: (kotlin.Result<String>) -> Unit
-    ) {
-        sdkHandler.authenticate(user, pin, callback)
-    }
-
-    override fun delete(
-        user: MUser, 
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.delete(user.userId, callback)
-    }
-    
-    override fun generateQuickCode(
-        user: MUser,
-        pin: String, 
-        callback: (kotlin.Result<MQuickCode>) -> Unit
-    ) {
-        sdkHandler.generateQuickCode(user.userId, pin, callback)
-    }
-
-    override fun sign(
-        user: MUser, 
-        message: ByteArray, 
-        pin: String,
-        callback: (kotlin.Result<MSigningResult>) -> Unit
-    ) {
-        sdkHandler.sign(user.userId, pin, message, callback)
-    }
-
-    override fun authenticateWithQrCode(
-        user: MUser, 
-        qrCode: String,
-        pin: String,
-        callback: (kotlin.Result<Boolean>) -> Unit
-    ) {
-        sdkHandler.authenticateWithQrCode(user.userId, qrCode, pin, callback)
-    }
-
-    override fun authenticateWithLink(
-        user: MUser,  
-        link: String,
-        pin: String, 
-        callback: (kotlin.Result<Boolean>) -> Unit
-    ) {
-        sdkHandler.authenticateWithAppLink(user.userId, link, pin, callback)
-    }
-
-    override fun getCrossDeviceSessionFromQRCode(
-        qrCode: String,
-        callback: (kotlin.Result<MCrossDeviceSession>) -> Unit
-    ) {
-        sdkHandler.getCrossDeviceSessionFromQRCode(qrCode, callback)
-    }
-
-    override fun getCrossDeviceSessionFromLink(
-        link: String,
-        callback: (kotlin.Result<MCrossDeviceSession>) -> Unit
-    ) {
-        sdkHandler.getCrossDeviceSessionFromLink(link, callback)
-    }
-
-    override fun getCrossDeviceSessionFromPushNotificationPayload(
-        payload: Map<String, String>,
-        callback: (kotlin.Result<MCrossDeviceSession>) -> Unit
-    ) {
-        sdkHandler.getCrossDeviceSessionFromPayload(payload, callback)
-    }
-
-    override fun authenticateCrossDeviceSession(
-        crossDeviceSession: MCrossDeviceSession,
-        user: MUser,
-        pin: String,
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.authenticateCrossDeviceSession(crossDeviceSession, user, pin, callback)
-    }
-
-    override fun signCrossDeviceSession(
-        crossDeviceSession: MCrossDeviceSession,
-        user: MUser,
-        pin: String,
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.signCrossDeviceSession(crossDeviceSession, user, pin, callback)
-    }
-
-    override fun abortCrossDeviceSession(
-        crossDeviceSession: MCrossDeviceSession,
-        callback: (kotlin.Result<Unit>) -> Unit
-    ) {
-        sdkHandler.abortCrossDeviceSession(crossDeviceSession, callback)
-    }
-
-    override fun authenticateWithNotificationPayload(
-        payload: Map<String, String>, 
-        pin: String, callback: (kotlin.Result<Boolean>) -> Unit
-    ) {
-        sdkHandler.authenticateWithPayload(payload, pin, callback)
-    }
-
-    override fun getAuthenticationSessionDetailsFromQRCode(
-        qrCode: String, 
-        callback: (kotlin.Result<MAuthenticationSessionDetails>) -> Unit
-    ) {
-        sdkHandler.getAuthenticationSessionDetailsFromQRCode(qrCode, callback)
-    }
-
-    override fun getAuthenticationSessionDetailsFromLink(
-        link: String, 
-        callback: (kotlin.Result<MAuthenticationSessionDetails>) -> Unit
-    ) {
-        sdkHandler.getAuthenticationSessionDetailsFromLink(link, callback)
-    }
-
-    override fun getAuthenticationSessionDetailsFromPushNofitifactionPayload(
-        payload: Map<String, String>, 
-        callback: (kotlin.Result<MAuthenticationSessionDetails>) -> Unit
-    ) {
-        sdkHandler.getAuthenticationSessionDetailsFromPayload(payload, callback)
-    }
-
-    override fun getUser(userId: String, callback: (kotlin.Result<MUser?>) -> Unit) {
-        sdkHandler.getUser(userId, callback)
-    }
 }

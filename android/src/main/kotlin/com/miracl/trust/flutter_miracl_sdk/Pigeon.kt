@@ -13,6 +13,12 @@ import io.flutter.plugin.common.StandardMethodCodec
 import io.flutter.plugin.common.StandardMessageCodec
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 private object PigeonPigeonUtils {
 
   fun createConnectionError(channelName: String): FlutterError {
@@ -1113,31 +1119,31 @@ private open class PigeonPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface MiraclSdk {
-  fun initSdk(configuration: MConfiguration, callback: (Result<Unit>) -> Unit)
-  fun updateProjectSettings(projectId: String, projectUrl: String, callback: (Result<Unit>) -> Unit)
-  fun setProjectId(projectId: String, callback: (Result<Unit>) -> Unit)
-  fun sendVerificationEmail(userId: String, crossDeviceSession: MCrossDeviceSession?, callback: (Result<MEmailVerificationResponse>) -> Unit)
-  fun getActivationTokenByURI(uri: String, callback: (Result<MActivationTokenResponse>) -> Unit)
-  fun getActivationTokenByUserIdAndCode(userId: String, code: String, callback: (Result<MActivationTokenResponse>) -> Unit)
-  fun getUsers(callback: (Result<List<MUser>>) -> Unit)
-  fun register(userId: String, activationToken: String, pin: String, pushToken: String?, callback: (Result<MUser>) -> Unit)
-  fun authenticate(user: MUser, pin: String, callback: (Result<String>) -> Unit)
-  fun delete(user: MUser, callback: (Result<Unit>) -> Unit)
-  fun getUser(userId: String, callback: (Result<MUser?>) -> Unit)
-  fun generateQuickCode(user: MUser, pin: String, callback: (Result<MQuickCode>) -> Unit)
-  fun sign(user: MUser, message: ByteArray, pin: String, callback: (Result<MSigningResult>) -> Unit)
-  fun authenticateWithQrCode(user: MUser, qrCode: String, pin: String, callback: (Result<Boolean>) -> Unit)
-  fun authenticateWithLink(user: MUser, link: String, pin: String, callback: (Result<Boolean>) -> Unit)
-  fun authenticateWithNotificationPayload(payload: Map<String, String>, pin: String, callback: (Result<Boolean>) -> Unit)
-  fun getAuthenticationSessionDetailsFromQRCode(qrCode: String, callback: (Result<MAuthenticationSessionDetails>) -> Unit)
-  fun getAuthenticationSessionDetailsFromLink(link: String, callback: (Result<MAuthenticationSessionDetails>) -> Unit)
-  fun getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: Map<String, String>, callback: (Result<MAuthenticationSessionDetails>) -> Unit)
-  fun getCrossDeviceSessionFromQRCode(qrCode: String, callback: (Result<MCrossDeviceSession>) -> Unit)
-  fun getCrossDeviceSessionFromLink(link: String, callback: (Result<MCrossDeviceSession>) -> Unit)
-  fun getCrossDeviceSessionFromPushNotificationPayload(payload: Map<String, String>, callback: (Result<MCrossDeviceSession>) -> Unit)
-  fun authenticateCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String, callback: (Result<Unit>) -> Unit)
-  fun signCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String, callback: (Result<Unit>) -> Unit)
-  fun abortCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, callback: (Result<Unit>) -> Unit)
+  suspend fun initSdk(configuration: MConfiguration)
+  suspend fun updateProjectSettings(projectId: String, projectUrl: String)
+  suspend fun setProjectId(projectId: String)
+  suspend fun sendVerificationEmail(userId: String, crossDeviceSession: MCrossDeviceSession?): MEmailVerificationResponse
+  suspend fun getActivationTokenByURI(uri: String): MActivationTokenResponse
+  suspend fun getActivationTokenByUserIdAndCode(userId: String, code: String): MActivationTokenResponse
+  suspend fun getUsers(): List<MUser>
+  suspend fun register(userId: String, activationToken: String, pin: String, pushToken: String?): MUser
+  suspend fun authenticate(user: MUser, pin: String): String
+  suspend fun delete(user: MUser)
+  suspend fun getUser(userId: String): MUser?
+  suspend fun generateQuickCode(user: MUser, pin: String): MQuickCode
+  suspend fun sign(user: MUser, message: ByteArray, pin: String): MSigningResult
+  suspend fun authenticateWithQrCode(user: MUser, qrCode: String, pin: String): Boolean
+  suspend fun authenticateWithLink(user: MUser, link: String, pin: String): Boolean
+  suspend fun authenticateWithNotificationPayload(payload: Map<String, String>, pin: String): Boolean
+  suspend fun getAuthenticationSessionDetailsFromQRCode(qrCode: String): MAuthenticationSessionDetails
+  suspend fun getAuthenticationSessionDetailsFromLink(link: String): MAuthenticationSessionDetails
+  suspend fun getAuthenticationSessionDetailsFromPushNofitifactionPayload(payload: Map<String, String>): MAuthenticationSessionDetails
+  suspend fun getCrossDeviceSessionFromQRCode(qrCode: String): MCrossDeviceSession
+  suspend fun getCrossDeviceSessionFromLink(link: String): MCrossDeviceSession
+  suspend fun getCrossDeviceSessionFromPushNotificationPayload(payload: Map<String, String>): MCrossDeviceSession
+  suspend fun authenticateCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String)
+  suspend fun signCrossDeviceSession(crossDeviceSession: MCrossDeviceSession, user: MUser, pin: String)
+  suspend fun abortCrossDeviceSession(crossDeviceSession: MCrossDeviceSession)
 
   companion object {
     /** The codec used by MiraclSdk. */
@@ -1154,13 +1160,14 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val configurationArg = args[0] as MConfiguration
-            api.initSdk(configurationArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.initSdk(configurationArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1174,13 +1181,14 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val projectIdArg = args[0] as String
             val projectUrlArg = args[1] as String
-            api.updateProjectSettings(projectIdArg, projectUrlArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.updateProjectSettings(projectIdArg, projectUrlArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1193,13 +1201,14 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val projectIdArg = args[0] as String
-            api.setProjectId(projectIdArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.setProjectId(projectIdArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1213,14 +1222,13 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val userIdArg = args[0] as String
             val crossDeviceSessionArg = args[1] as MCrossDeviceSession?
-            api.sendVerificationEmail(userIdArg, crossDeviceSessionArg) { result: Result<MEmailVerificationResponse> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.sendVerificationEmail(userIdArg, crossDeviceSessionArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1233,14 +1241,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val uriArg = args[0] as String
-            api.getActivationTokenByURI(uriArg) { result: Result<MActivationTokenResponse> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getActivationTokenByURI(uriArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1254,14 +1261,13 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val userIdArg = args[0] as String
             val codeArg = args[1] as String
-            api.getActivationTokenByUserIdAndCode(userIdArg, codeArg) { result: Result<MActivationTokenResponse> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getActivationTokenByUserIdAndCode(userIdArg, codeArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1272,14 +1278,13 @@ interface MiraclSdk {
         val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_miracl_sdk.MiraclSdk.getUsers$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
-            api.getUsers{ result: Result<List<MUser>> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getUsers())
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1295,14 +1300,13 @@ interface MiraclSdk {
             val activationTokenArg = args[1] as String
             val pinArg = args[2] as String
             val pushTokenArg = args[3] as String?
-            api.register(userIdArg, activationTokenArg, pinArg, pushTokenArg) { result: Result<MUser> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.register(userIdArg, activationTokenArg, pinArg, pushTokenArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1316,14 +1320,13 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val userArg = args[0] as MUser
             val pinArg = args[1] as String
-            api.authenticate(userArg, pinArg) { result: Result<String> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.authenticate(userArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1336,13 +1339,14 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val userArg = args[0] as MUser
-            api.delete(userArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.delete(userArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1355,14 +1359,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val userIdArg = args[0] as String
-            api.getUser(userIdArg) { result: Result<MUser?> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getUser(userIdArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1376,14 +1379,13 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val userArg = args[0] as MUser
             val pinArg = args[1] as String
-            api.generateQuickCode(userArg, pinArg) { result: Result<MQuickCode> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.generateQuickCode(userArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1398,14 +1400,13 @@ interface MiraclSdk {
             val userArg = args[0] as MUser
             val messageArg = args[1] as ByteArray
             val pinArg = args[2] as String
-            api.sign(userArg, messageArg, pinArg) { result: Result<MSigningResult> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.sign(userArg, messageArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1420,14 +1421,13 @@ interface MiraclSdk {
             val userArg = args[0] as MUser
             val qrCodeArg = args[1] as String
             val pinArg = args[2] as String
-            api.authenticateWithQrCode(userArg, qrCodeArg, pinArg) { result: Result<Boolean> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.authenticateWithQrCode(userArg, qrCodeArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1442,14 +1442,13 @@ interface MiraclSdk {
             val userArg = args[0] as MUser
             val linkArg = args[1] as String
             val pinArg = args[2] as String
-            api.authenticateWithLink(userArg, linkArg, pinArg) { result: Result<Boolean> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.authenticateWithLink(userArg, linkArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1463,14 +1462,13 @@ interface MiraclSdk {
             val args = message as List<Any?>
             val payloadArg = args[0] as Map<String, String>
             val pinArg = args[1] as String
-            api.authenticateWithNotificationPayload(payloadArg, pinArg) { result: Result<Boolean> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.authenticateWithNotificationPayload(payloadArg, pinArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1483,14 +1481,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val qrCodeArg = args[0] as String
-            api.getAuthenticationSessionDetailsFromQRCode(qrCodeArg) { result: Result<MAuthenticationSessionDetails> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getAuthenticationSessionDetailsFromQRCode(qrCodeArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1503,14 +1500,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val linkArg = args[0] as String
-            api.getAuthenticationSessionDetailsFromLink(linkArg) { result: Result<MAuthenticationSessionDetails> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getAuthenticationSessionDetailsFromLink(linkArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1523,14 +1519,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val payloadArg = args[0] as Map<String, String>
-            api.getAuthenticationSessionDetailsFromPushNofitifactionPayload(payloadArg) { result: Result<MAuthenticationSessionDetails> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getAuthenticationSessionDetailsFromPushNofitifactionPayload(payloadArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1543,14 +1538,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val qrCodeArg = args[0] as String
-            api.getCrossDeviceSessionFromQRCode(qrCodeArg) { result: Result<MCrossDeviceSession> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getCrossDeviceSessionFromQRCode(qrCodeArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1563,14 +1557,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val linkArg = args[0] as String
-            api.getCrossDeviceSessionFromLink(linkArg) { result: Result<MCrossDeviceSession> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getCrossDeviceSessionFromLink(linkArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1583,14 +1576,13 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val payloadArg = args[0] as Map<String, String>
-            api.getCrossDeviceSessionFromPushNotificationPayload(payloadArg) { result: Result<MCrossDeviceSession> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                val data = result.getOrNull()
-                reply.reply(PigeonPigeonUtils.wrapResult(data))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.getCrossDeviceSessionFromPushNotificationPayload(payloadArg))
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1605,13 +1597,14 @@ interface MiraclSdk {
             val crossDeviceSessionArg = args[0] as MCrossDeviceSession
             val userArg = args[1] as MUser
             val pinArg = args[2] as String
-            api.authenticateCrossDeviceSession(crossDeviceSessionArg, userArg, pinArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.authenticateCrossDeviceSession(crossDeviceSessionArg, userArg, pinArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1626,13 +1619,14 @@ interface MiraclSdk {
             val crossDeviceSessionArg = args[0] as MCrossDeviceSession
             val userArg = args[1] as MUser
             val pinArg = args[2] as String
-            api.signCrossDeviceSession(crossDeviceSessionArg, userArg, pinArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.signCrossDeviceSession(crossDeviceSessionArg, userArg, pinArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
@@ -1645,13 +1639,14 @@ interface MiraclSdk {
           channel.setMessageHandler { message, reply ->
             val args = message as List<Any?>
             val crossDeviceSessionArg = args[0] as MCrossDeviceSession
-            api.abortCrossDeviceSession(crossDeviceSessionArg) { result: Result<Unit> ->
-              val error = result.exceptionOrNull()
-              if (error != null) {
-                reply.reply(PigeonPigeonUtils.wrapError(error))
-              } else {
-                reply.reply(PigeonPigeonUtils.wrapResult(null))
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.abortCrossDeviceSession(crossDeviceSessionArg)
+                listOf(null)
+              } catch (exception: Throwable) {
+                PigeonPigeonUtils.wrapError(exception)
               }
+              reply.reply(wrapped)
             }
           }
         } else {
