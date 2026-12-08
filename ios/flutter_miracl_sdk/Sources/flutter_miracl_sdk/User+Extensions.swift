@@ -9,5 +9,5 @@ extension User {
             pinLength: Int64(pinLength),
             hashedMpinId: hashedMpinId
         )
-    }   
+    }
 }

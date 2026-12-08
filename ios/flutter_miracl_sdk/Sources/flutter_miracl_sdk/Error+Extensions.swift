@@ -2,7 +2,7 @@ import MIRACLTrust
 
 extension Error {
     var errorDebugDescription: String {
-        return String(describing: self).components(separatedBy: "(").first ?? String(describing: self)
+        String(describing: self).components(separatedBy: "(").first ?? String(describing: self)
     }
 }
 
