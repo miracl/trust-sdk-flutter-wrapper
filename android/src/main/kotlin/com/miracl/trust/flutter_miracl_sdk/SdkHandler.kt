@@ -1,15 +1,12 @@
 package com.miracl.trust.flutter_miracl_sdk
 
 import android.content.Context
-import android.net.Uri
 import androidx.core.net.toUri
 import com.miracl.trust.MIRACLError
 import com.miracl.trust.MIRACLSuccess
 import com.miracl.trust.MIRACLTrust
 import com.miracl.trust.configuration.Configuration
 import com.miracl.trust.model.User
-import com.miracl.trust.util.log.Logger
-import com.miracl.trust.registration.ActivationTokenErrorResponse
 import com.miracl.trust.registration.ActivationTokenException
 import com.miracl.trust.registration.VerificationException
 import com.miracl.trust.signing.SigningException
@@ -17,27 +14,21 @@ import com.miracl.trust.authentication.AuthenticationException
 import com.miracl.trust.registration.QuickCodeException
 import com.miracl.trust.session.AuthenticationSessionException
 import com.miracl.trust.session.CrossDeviceSessionException
-import com.miracl.trust.session.CrossDeviceSession
 import com.miracl.trust.registration.RegistrationException
 import com.miracl.trust.configuration.ConfigurationException
-import com.miracl.trust.flutter_miracl_sdk.FlutterLogger
-import com.miracl.trust.flutter_miracl_sdk.MLogger
-import com.miracl.trust.delegate.PinProvider
 
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-import java.util.*
-
 class SdkHandler {
     suspend fun initSdk(
         config: MConfiguration,
-        mLogger: MLogger, 
+        mLogger: MLogger,
         context: Context
     ) {
         try {
-            val configurationBuilder = if (config.projectUrl!= null) {
+            val configurationBuilder = if (config.projectUrl != null) {
                 Configuration.Builder(config.projectId, config.projectUrl)
             } else {
                 Configuration.Builder(config.projectId)
@@ -46,31 +37,32 @@ class SdkHandler {
             configurationBuilder
                 .applicationInfo(config.applicationInfo)
                 .logger(FlutterLogger(mLogger))
-            
+
             val configuration = configurationBuilder.build()
-    
+
             MIRACLTrust.configure(context, configuration)
         } catch (exception: ConfigurationException) {
             val details = mutableMapOf<String, Any?>()
             details["exceptionCode"] = exception.flutterExceptionCodeRepresentation
 
             throw mapExceptionToFlutter(exception, details)
-        }      
+        }
     }
 
     suspend fun sendVerificationMail(
         userId: String
-    ): MEmailVerificationResponse { 
-        val result = MIRACLTrust.getInstance().sendVerificationEmail(userId)
-        when(result) {
+    ): MEmailVerificationResponse {
+        when (val result = MIRACLTrust.getInstance().sendVerificationEmail(userId)) {
             is MIRACLSuccess -> {
                 val response = result.value
                 val mEmailVerificationResponse = MEmailVerificationResponse(
                     response.backoff,
-                    MEmailVerificationMethod.ofRaw(response.method.ordinal) ?: MEmailVerificationMethod.LINK,
+                    MEmailVerificationMethod.ofRaw(response.method.ordinal)
+                        ?: MEmailVerificationMethod.LINK,
                 )
                 return mEmailVerificationResponse
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -94,16 +86,17 @@ class SdkHandler {
         crossDeviceSession: MCrossDeviceSession
     ): MEmailVerificationResponse {
         val session = crossDeviceSession.toCrossDeviceSession
-        val result = MIRACLTrust.getInstance().sendVerificationEmail(userId, session)
-        when(result) {
+        when (val result = MIRACLTrust.getInstance().sendVerificationEmail(userId, session)) {
             is MIRACLSuccess -> {
                 val response = result.value
                 val mEmailVerificationResponse = MEmailVerificationResponse(
                     response.backoff,
-                    MEmailVerificationMethod.ofRaw(response.method.ordinal) ?: MEmailVerificationMethod.LINK,
+                    MEmailVerificationMethod.ofRaw(response.method.ordinal)
+                        ?: MEmailVerificationMethod.LINK,
                 )
                 return mEmailVerificationResponse
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -116,14 +109,14 @@ class SdkHandler {
                 if (error is VerificationException.VerificationFail && error.cause != null) {
                     details["error"] = error.cause.toString()
                 }
-                
+
                 throw mapExceptionToFlutter(result.value, details)
             }
         }
     }
 
     suspend fun updateProjectSettings(
-        projectId: String, 
+        projectId: String,
         projectUrl: String
     ) {
         try {
@@ -131,9 +124,9 @@ class SdkHandler {
         } catch (exception: ConfigurationException) {
             val details = mutableMapOf<String, Any?>()
             details["exceptionCode"] = exception.flutterExceptionCodeRepresentation
-            
+
             throw mapExceptionToFlutter(exception, details)
-        }        
+        }
     }
 
     suspend fun setProjectId(
@@ -146,14 +139,13 @@ class SdkHandler {
             details["exceptionCode"] = exception.flutterExceptionCodeRepresentation
 
             throw mapExceptionToFlutter(exception, details)
-        }        
+        }
     }
 
     suspend fun getActivationToken(
-        verificationUri: String 
+        verificationUri: String
     ): MActivationTokenResponse {
-        val result = MIRACLTrust.getInstance().getActivationToken(Uri.parse(verificationUri))
-        when(result) {
+        when (val result = MIRACLTrust.getInstance().getActivationToken(verificationUri.toUri())) {
             is MIRACLSuccess -> {
                 return MActivationTokenResponse(
                     result.value.projectId,
@@ -162,6 +154,7 @@ class SdkHandler {
                     result.value.activationToken,
                 )
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -187,19 +180,21 @@ class SdkHandler {
             }
         }
     }
-    
+
     suspend fun register(
         userId: String,
         activationToken: String,
         pin: String,
         pushToken: String?
-    ) : MUser {
-        val result = MIRACLTrust.getInstance().register(userId, activationToken, pinProvider = { it.consume(pin) }, pushToken)
+    ): MUser {
+        val result = MIRACLTrust.getInstance()
+            .register(userId, activationToken, pinProvider = { it.consume(pin) }, pushToken)
 
-        when(result) {
+        when (result) {
             is MIRACLSuccess -> {
                 return userToMUser(result.value)
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -216,12 +211,13 @@ class SdkHandler {
     suspend fun authenticate(user: MUser, pin: String): String {
         val miraclTrust = MIRACLTrust.getInstance()
         val miraclUser = getUserOrThrow(user.userId)
-        val result = miraclTrust.authenticate(miraclUser, { it.consume(pin) })
+        val result = miraclTrust.authenticate(miraclUser) { it.consume(pin) }
 
-        when(result) {
+        when (result) {
             is MIRACLSuccess -> {
                 return result.value
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -240,15 +236,16 @@ class SdkHandler {
         val miraclUser = getUserOrThrow(userId)
 
         val result = miraclTrust.generateQuickCode(miraclUser, pinProvider = { it.consume(pin) })
-        when(result){
-             is MIRACLSuccess -> {
+        when (result) {
+            is MIRACLSuccess -> {
                 return MQuickCode(
                     result.value.code,
                     result.value.expireTime,
                     result.value.ttlSeconds.toLong(),
                 )
-             }
-             is MIRACLError -> {
+            }
+
+            is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
 
@@ -266,8 +263,7 @@ class SdkHandler {
         userId: String,
         code: String
     ): MActivationTokenResponse {
-        val result = MIRACLTrust.getInstance().getActivationToken(userId, code)
-        when(result) {
+        when (val result = MIRACLTrust.getInstance().getActivationToken(userId, code)) {
             is MIRACLSuccess -> {
                 return MActivationTokenResponse(
                     result.value.projectId,
@@ -276,6 +272,7 @@ class SdkHandler {
                     result.value.activationToken,
                 )
             }
+
             is MIRACLError -> {
                 val error = result.value
                 val details = mutableMapOf<String, Any?>()
@@ -305,8 +302,7 @@ class SdkHandler {
     suspend fun getCrossDeviceSessionFromQRCode(
         qrCode: String
     ): MCrossDeviceSession {
-        val result = MIRACLTrust.getInstance().getCrossDeviceSessionFromQRCode(qrCode)
-        when (result) {
+        when (val result = MIRACLTrust.getInstance().getCrossDeviceSessionFromQRCode(qrCode)) {
             is MIRACLSuccess -> {
                 return result.value.toMCrossDeviceSession
             }
@@ -390,7 +386,7 @@ class SdkHandler {
                 details["error"] = error.cause.toString()
             }
 
-            throw mapExceptionToFlutter(error, details)              
+            throw mapExceptionToFlutter(error, details)
         }
     }
 
@@ -416,7 +412,7 @@ class SdkHandler {
                 details["error"] = error.cause.toString()
             }
 
-            throw mapExceptionToFlutter(error, details)              
+            throw mapExceptionToFlutter(error, details)
         }
     }
 
@@ -424,7 +420,7 @@ class SdkHandler {
         crossDeviceSession: MCrossDeviceSession
     ) {
         val session = crossDeviceSession.toCrossDeviceSession
-        val result = MIRACLTrust.getInstance().abortCrossDeviceSession(session) 
+        val result = MIRACLTrust.getInstance().abortCrossDeviceSession(session)
 
         if (result is MIRACLError) {
             val error = result.value
@@ -464,6 +460,7 @@ class SdkHandler {
                         )
                     )
                 }
+
                 is MIRACLError -> {
                     val error = result.value
                     val details = mutableMapOf<String, Any?>(
@@ -485,89 +482,93 @@ class SdkHandler {
     suspend fun getAuthenticationSessionDetailsFromLink(
         link: String
     ): MAuthenticationSessionDetails = suspendCancellableCoroutine { continuation ->
-        MIRACLTrust.getInstance().getAuthenticationSessionDetailsFromAppLink(Uri.parse(link)) { result ->
-            when (result) {
-                is MIRACLSuccess -> {
-                    val value = result.value
-                    continuation.resume(
-                        MAuthenticationSessionDetails(
-                            value.userId,
-                            value.projectName,
-                            value.projectLogoUrl,
-                            value.projectId,
-                            value.pinLength.toLong(),
-                            MVerificationMethod.ofRaw(value.verificationMethod.ordinal)
-                                ?: MVerificationMethod.STANDARD_EMAIL,
-                            value.verificationUrl,
-                            value.verificationCustomText,
-                            value.identityTypeLabel,
-                            value.quickCodeEnabled,
-                            MIdentityType.ofRaw(value.identityType.ordinal)
-                                ?: MIdentityType.EMAIL,
-                            value.accessId
+        MIRACLTrust.getInstance()
+            .getAuthenticationSessionDetailsFromAppLink(link.toUri()) { result ->
+                when (result) {
+                    is MIRACLSuccess -> {
+                        val value = result.value
+                        continuation.resume(
+                            MAuthenticationSessionDetails(
+                                value.userId,
+                                value.projectName,
+                                value.projectLogoUrl,
+                                value.projectId,
+                                value.pinLength.toLong(),
+                                MVerificationMethod.ofRaw(value.verificationMethod.ordinal)
+                                    ?: MVerificationMethod.STANDARD_EMAIL,
+                                value.verificationUrl,
+                                value.verificationCustomText,
+                                value.identityTypeLabel,
+                                value.quickCodeEnabled,
+                                MIdentityType.ofRaw(value.identityType.ordinal)
+                                    ?: MIdentityType.EMAIL,
+                                value.accessId
+                            )
                         )
-                    )
-                }
-                is MIRACLError -> {
-                    val error = result.value
-                    val details = mutableMapOf<String, Any?>(
-                        "exceptionCode" to error.flutterExceptionCodeRepresentation
-                    )
-
-                    if (error is AuthenticationSessionException.GetAuthenticationSessionDetailsFail && error.cause != null) {
-                        details["error"] = error.cause.toString()
                     }
 
-                    continuation.resumeWithException(
-                        mapExceptionToFlutter(error, details)
-                    )
+                    is MIRACLError -> {
+                        val error = result.value
+                        val details = mutableMapOf<String, Any?>(
+                            "exceptionCode" to error.flutterExceptionCodeRepresentation
+                        )
+
+                        if (error is AuthenticationSessionException.GetAuthenticationSessionDetailsFail && error.cause != null) {
+                            details["error"] = error.cause.toString()
+                        }
+
+                        continuation.resumeWithException(
+                            mapExceptionToFlutter(error, details)
+                        )
+                    }
                 }
             }
-        }
     }
 
     suspend fun getAuthenticationSessionDetailsFromPayload(
         payload: Map<String, String>
     ): MAuthenticationSessionDetails = suspendCancellableCoroutine { continuation ->
-        MIRACLTrust.getInstance().getAuthenticationSessionDetailsFromNotificationPayload(payload) { result ->
-            when (result) {
-                is MIRACLSuccess -> {
-                    val value = result.value
-                    continuation.resume(
-                        MAuthenticationSessionDetails(
-                            value.userId,
-                            value.projectName,
-                            value.projectLogoUrl,
-                            value.projectId,
-                            value.pinLength.toLong(),
-                            MVerificationMethod.ofRaw(value.verificationMethod.ordinal)
-                                ?: MVerificationMethod.STANDARD_EMAIL,
-                            value.verificationUrl,
-                            value.verificationCustomText,
-                            value.identityTypeLabel,
-                            value.quickCodeEnabled,
-                            MIdentityType.ofRaw(value.identityType.ordinal)
-                                ?: MIdentityType.EMAIL,
-                            value.accessId
+        MIRACLTrust.getInstance()
+            .getAuthenticationSessionDetailsFromNotificationPayload(payload) { result ->
+                when (result) {
+                    is MIRACLSuccess -> {
+                        val value = result.value
+                        continuation.resume(
+                            MAuthenticationSessionDetails(
+                                value.userId,
+                                value.projectName,
+                                value.projectLogoUrl,
+                                value.projectId,
+                                value.pinLength.toLong(),
+                                MVerificationMethod.ofRaw(value.verificationMethod.ordinal)
+                                    ?: MVerificationMethod.STANDARD_EMAIL,
+                                value.verificationUrl,
+                                value.verificationCustomText,
+                                value.identityTypeLabel,
+                                value.quickCodeEnabled,
+                                MIdentityType.ofRaw(value.identityType.ordinal)
+                                    ?: MIdentityType.EMAIL,
+                                value.accessId
+                            )
                         )
-                    )
-                }
-                is MIRACLError -> {
-                    val error = result.value
-                    val details = mutableMapOf<String, Any?>(
-                        "exceptionCode" to error.flutterExceptionCodeRepresentation
-                    )
-
-                    if (error is AuthenticationSessionException.GetAuthenticationSessionDetailsFail && error.cause != null) {
-                        details["error"] = error.cause.toString()
                     }
 
-                    continuation.resumeWithException(
-                        mapExceptionToFlutter(error, details)
-                    )
+                    is MIRACLError -> {
+                        val error = result.value
+                        val details = mutableMapOf<String, Any?>(
+                            "exceptionCode" to error.flutterExceptionCodeRepresentation
+                        )
+
+                        if (error is AuthenticationSessionException.GetAuthenticationSessionDetailsFail && error.cause != null) {
+                            details["error"] = error.cause.toString()
+                        }
+
+                        continuation.resumeWithException(
+                            mapExceptionToFlutter(error, details)
+                        )
+                    }
                 }
             }
-        }
     }
 
     suspend fun authenticateWithQRCode(
@@ -576,7 +577,7 @@ class SdkHandler {
         pin: String
     ): Boolean {
         val user = getUserOrThrow(userId)
-        return suspendCancellableCoroutine<Boolean> { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             MIRACLTrust.getInstance().authenticateWithQRCode(
                 user,
                 qrCode,
@@ -586,6 +587,7 @@ class SdkHandler {
                     is MIRACLSuccess -> {
                         continuation.resume(true)
                     }
+
                     is MIRACLError -> {
                         val error = result.value
                         val details = mutableMapOf<String, Any?>(
@@ -611,16 +613,17 @@ class SdkHandler {
         pin: String
     ): Boolean {
         val user = getUserOrThrow(userId)
-        return suspendCancellableCoroutine<Boolean> { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             MIRACLTrust.getInstance().authenticateWithAppLink(
                 user,
-                 Uri.parse(link),
+                 link.toUri(),
                 { pinHandler -> pinHandler.consume(pin) }
             ) { result ->
                 when (result) {
                     is MIRACLSuccess -> {
                         continuation.resume(true)
                     }
+
                     is MIRACLError -> {
                         val error = result.value
                         val details = mutableMapOf<String, Any?>(
@@ -644,7 +647,7 @@ class SdkHandler {
         payload: Map<String, String>,
         pin: String
     ): Boolean {
-        return suspendCancellableCoroutine<Boolean> { continuation ->
+        return suspendCancellableCoroutine { continuation ->
             MIRACLTrust.getInstance().authenticateWithNotificationPayload(
                 payload,
                 { pinHandler -> pinHandler.consume(pin) }
@@ -653,6 +656,7 @@ class SdkHandler {
                     is MIRACLSuccess -> {
                         continuation.resume(true)
                     }
+
                     is MIRACLError -> {
                         val error = result.value
                         val details = mutableMapOf<String, Any?>(
@@ -678,19 +682,20 @@ class SdkHandler {
         pin: String
     ): MSigningResult {
         val user = getUserOrThrow(userId)
-        val result = MIRACLTrust.getInstance().sign(message, user, { it.consume(pin) })
+        val result = MIRACLTrust.getInstance().sign(message, user) { it.consume(pin) }
 
         when (result) {
             is MIRACLSuccess -> {
                 val signature = MSignature(
                     result.value.signature.U,
-                    result.value.signature.V, 
-                    result.value.signature.dtas, 
-                    result.value.signature.mpinId, 
-                    result.value.signature.hash, 
+                    result.value.signature.V,
+                    result.value.signature.dtas,
+                    result.value.signature.mpinId,
+                    result.value.signature.hash,
                     result.value.signature.publicKey
                 )
-                val signingResult = MSigningResult(signature, result.value.timestamp.secondsSince1970)
+                val signingResult =
+                    MSigningResult(signature, result.value.timestamp.secondsSince1970)
                 return signingResult
             }
 
@@ -709,7 +714,7 @@ class SdkHandler {
 
     suspend fun getUsers(): List<MUser> {
         try {
-            return MIRACLTrust.getInstance().getUsers().map { user -> userToMUser(user)}
+            return MIRACLTrust.getInstance().getUsers().map { user -> userToMUser(user) }
         } catch (exception: Exception) {
             throw mapExceptionToFlutter(exception)
         }
@@ -742,9 +747,12 @@ class SdkHandler {
         hashedMpinId = user.hashedMpinId
     )
 
-    private fun mapExceptionToFlutter(error: Exception, details: Map<String, Any?>? = null): FlutterError {
+    private fun mapExceptionToFlutter(
+        error: Exception,
+        details: Map<String, Any?>? = null
+    ): FlutterError {
         return FlutterError(
-            code = error::class.simpleName ?: "" ,
+            code = error::class.simpleName ?: "",
             details = details,
         )
     }
