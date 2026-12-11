@@ -5,7 +5,7 @@
 
 Pod::Spec.new do |s|
   s.name             = 'flutter_miracl_sdk'
-  s.version          = '0.12.0+1'
+  s.version          = '0.13.0'
   s.summary          = 'MIRCAL Trust Flutter plugin'
   s.description      = <<-DESC
 MIRCAL Trust Flutter plugin.
@@ -16,12 +16,12 @@ MIRCAL Trust Flutter plugin.
   s.source           = { :path => '.' }
   s.source_files = 'flutter_miracl_sdk/Sources/flutter_miracl_sdk/**/*.swift'
   s.dependency 'Flutter'
-  s.platform = :ios, '13.0'
+  s.platform = :ios, '15.0'
 
   # Flutter.framework does not contain a i386 slice.
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES', 'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386' }
   s.swift_version = '5.0'
   s.public_header_files = 'Classes/**/*.h'
   
-  s.dependency 'MIRACLTrust', '1.19.1'
+  s.dependency 'MIRACLTrust', '1.22.0'
 end

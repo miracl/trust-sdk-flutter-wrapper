@@ -1,6 +1,6 @@
 name: flutter_miracl_sdk
 description: MIRACL Trust Flutter Plugin
-version: 0.12.0+1
+version: 0.13.0
 homepage: https://github.com/miracl/trust-sdk-flutter-wrapper
 
 environment:
@@ -10,13 +10,14 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  meta: ^1.18.0
   plugin_platform_interface: ^2.0.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
-  pigeon: ^26.1.7
+  pigeon: ^30.0.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

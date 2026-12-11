@@ -338,8 +338,15 @@ abstract class MiraclSdk {
 
 @FlutterApi()
 abstract class MLogger {
+  @asyncCallback
   void debug(String category, String message);
+  
+  @asyncCallback
   void info(String category, String message);
+  
+  @asyncCallback
   void warning(String category, String message);
+  
+  @asyncCallback
   void error(String category, String message);
 }
